@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#102b3f" />
+<title>MPI Bioteknologi | Biologi Kelas XII</title>
+<style>
+  :root{
+    --navy:#102b3f; --navy2:#173c52; --teal:#087f73; --teal2:#0d9a88;
+    --mint:#e3f5ef; --gold:#f1bd58; --ink:#183244; --muted:#617684;
+    --paper:#ffffff; --canvas:#f2f6f7; --line:#dce6e8; --soft:#edf3f4;
+    --green:#18835d; --red:#b94b45; --blue:#3978a5; --shadow:0 16px 38px rgba(16,43,63,.12);
+  }
+  *{box-sizing:border-box}
+  html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#dfe8e9;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink)}
+  button,textarea{font:inherit}
+  button{cursor:pointer;touch-action:manipulation}
+  #viewport{position:fixed;inset:0;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  #stage{width:1280px;height:720px;position:absolute;left:0;top:0;transform-origin:top left;background:var(--canvas);overflow:hidden;box-shadow:0 24px 70px rgba(13,37,53,.2)}
+  .screen{position:absolute;inset:0;display:none;background:var(--canvas)}
+  .screen.active{display:flex;flex-direction:column}
+  .topbar{height:78px;flex:0 0 78px;background:var(--navy);color:#fff;display:flex;align-items:center;padding:0 38px;gap:24px;position:relative;z-index:2}
+  .brand-mark{width:38px;height:38px;border-radius:12px;background:var(--gold);display:grid;place-items:center;color:var(--navy);font-weight:900;font-size:19px;flex:none}
+  .bar-title{min-width:250px;max-width:360px}
+  .bar-kicker{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#a9c5ce;font-weight:800;margin-bottom:3px}
+  .bar-heading{font-size:19px;font-weight:800;line-height:1.15;color:#fff}
+  .progress-wrap{margin-left:auto;width:300px}
+  .progress-meta{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#c5d7dc;margin-bottom:7px;font-weight:650}
+  .progress-track{height:7px;background:#315165;border-radius:99px;overflow:hidden}
+  .progress-fill{height:100%;width:0;background:var(--gold);border-radius:99px;transition:width .25s ease}
+  .menu-main{border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;border-radius:11px;padding:10px 15px;font-size:12px;font-weight:750;display:flex;gap:8px;align-items:center;white-space:nowrap}
+  .menu-main:active{transform:scale(.98);background:rgba(255,255,255,.1)}
+  .main-area{height:578px;flex:0 0 578px;padding:25px 38px 20px;overflow:hidden;position:relative}
+  .scroll-area{height:100%;overflow-y:auto;overflow-x:hidden;padding-right:5px;scrollbar-width:thin;scrollbar-color:#b6c9cc transparent}
+  .scroll-area::-webkit-scrollbar{width:7px}.scroll-area::-webkit-scrollbar-thumb{background:#b6c9cc;border-radius:10px}
+  .footer{height:64px;flex:0 0 64px;background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;padding:0 38px;gap:14px;z-index:2}
+  .foot-guide{font-size:11px;color:var(--muted);flex:1;line-height:1.35}
+  .nav-btn{border:1px solid var(--line);background:#fff;color:var(--navy);padding:10px 17px;border-radius:10px;font-weight:750;font-size:12px;min-width:112px}
+  .nav-btn.primary{background:var(--teal);border-color:var(--teal);color:white}
+  .nav-btn:disabled{opacity:.38;cursor:not-allowed}
+  .eyebrow{font-size:11px;font-weight:850;letter-spacing:1.5px;text-transform:uppercase;color:var(--teal);display:flex;align-items:center;gap:9px}
+  .eyebrow:before{content:"";width:24px;height:3px;border-radius:3px;background:var(--gold)}
+  h1,h2,h3,p{margin-top:0}
+  h2{font-size:29px;line-height:1.15;letter-spacing:-.7px;margin:8px 0 9px;color:var(--navy)}
+  .lead{font-size:14px;line-height:1.55;color:var(--muted);max-width:850px;margin-bottom:18px}
+  .small-label{font-size:10px;letter-spacing:1px;text-transform:uppercase;font-weight:850;color:#6a808b}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;background:var(--mint);color:var(--teal);font-size:10px;font-weight:800}
+  .card{background:#fff;border:1px solid var(--line);border-radius:17px;box-shadow:0 5px 18px rgba(16,43,63,.045)}
+  .soft-card{background:#f7faf9;border:1px solid var(--line);border-radius:14px}
+  .btn{border:0;background:var(--teal);color:#fff;padding:11px 16px;border-radius:10px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+  .btn.secondary{background:#e6f2ef;color:var(--teal);border:1px solid #cce6df}
+  .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+  .btn.gold{background:var(--gold);color:var(--navy)}
+  .btn:active,.nav-btn:active,.menu-main:active{transform:translateY(1px)}
+  .hint{font-size:11px;color:#6c8089;line-height:1.45}
+  .feedback{border-radius:12px;padding:11px 13px;font-size:11px;line-height:1.5;margin-top:10px;display:none}
+  .feedback.show{display:block}.feedback.good{background:#e7f6ef;border:1px solid #b8e3cf;color:#176b4b}.feedback.try{background:#fff4e5;border:1px solid #f0d5a9;color:#80521b}.feedback.info{background:#eaf3f8;border:1px solid #c9dfe9;color:#285c79}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px}
+  .number-dot{width:27px;height:27px;border-radius:9px;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:850;flex:none}
+  .bullet{display:flex;gap:10px;margin:10px 0;font-size:12px;line-height:1.45;color:#415d6a}
+  .bullet i{width:20px;height:20px;border-radius:7px;background:#e6f3ef;color:var(--teal);display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:900;flex:none}
+  .tag{font-size:9px;font-weight:850;letter-spacing:.7px;padding:5px 8px;border-radius:6px;background:#eaf2f4;color:#476370;text-transform:uppercase}
+  /* Cover */
+  #cover{background:var(--navy);color:#fff;overflow:hidden}
+  .cover-bg{position:absolute;inset:0;background:radial-gradient(circle at 80% 40%,rgba(24,154,136,.22),transparent 31%),linear-gradient(122deg,#0e293d 0%,#15394d 62%,#0d5c58 100%)}
+  .cover-grid{position:absolute;inset:0;opacity:.11;background-image:linear-gradient(rgba(255,255,255,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.35) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(90deg,black,transparent 80%)}
+  .cover-content{position:absolute;left:76px;top:76px;width:650px;z-index:1}
+  .cover-label{display:inline-flex;align-items:center;gap:9px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.07);padding:9px 13px;border-radius:30px;color:#c4e3df;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+  .cover-content h1{font-size:64px;letter-spacing:-2.5px;line-height:.98;margin:25px 0 18px;color:#fff;max-width:620px}
+  .cover-content h1 span{color:var(--gold)}
+  .cover-subtitle{font-size:18px;line-height:1.45;color:#c4d7dc;max-width:520px;margin-bottom:27px}
+  .cover-meta{display:flex;gap:22px;margin:0 0 31px;color:#d3e1e3;font-size:12px}
+  .cover-meta div{border-left:2px solid var(--teal2);padding-left:10px}.cover-meta b{display:block;color:#fff;font-size:13px;margin-bottom:3px}
+  .cover-content .btn{padding:15px 22px;font-size:13px;border-radius:12px;min-width:190px}
+  .cover-note{font-size:10px;color:#8eafb8;margin-top:15px}
+  .molecule{position:absolute;right:68px;top:118px;width:450px;height:450px;z-index:1}
+  .orbit{position:absolute;border:1px solid rgba(166,225,216,.32);border-radius:50%;transform:rotate(-26deg)}
+  .orbit.one{width:385px;height:190px;left:25px;top:120px}.orbit.two{width:385px;height:190px;left:25px;top:120px;transform:rotate(48deg)}.orbit.three{width:385px;height:190px;left:25px;top:120px;transform:rotate(112deg)}
+  .core{position:absolute;left:181px;top:185px;width:88px;height:88px;border-radius:27px;background:linear-gradient(145deg,#f7d78e,#e7a93d);box-shadow:0 0 55px rgba(241,189,88,.28);display:grid;place-items:center;color:#173b4c;font-weight:950;font-size:25px;transform:rotate(-9deg)}
+  .node{position:absolute;width:54px;height:54px;border-radius:18px;background:#e4f6ef;color:var(--teal);display:grid;place-items:center;font-size:21px;font-weight:900;box-shadow:0 10px 25px rgba(0,0,0,.18)}
+  .node.n1{left:48px;top:100px}.node.n2{right:28px;top:87px}.node.n3{left:45px;bottom:73px}.node.n4{right:47px;bottom:58px}
+  .cover-footer{position:absolute;left:76px;right:76px;bottom:36px;border-top:1px solid rgba(255,255,255,.18);padding-top:15px;display:flex;justify-content:space-between;color:#91adb7;font-size:10px;z-index:1}
+  /* Menu */
+  .menu-intro{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:21px}
+  .menu-intro h2{font-size:31px}
+  .menu-overview{font-size:11px;color:var(--muted);text-align:right;max-width:230px;line-height:1.45}
+  .menu-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:15px}
+  .menu-card{height:178px;padding:19px 20px;display:flex;flex-direction:column;position:relative;text-align:left;border:1px solid var(--line);background:#fff;border-radius:16px;color:var(--ink);box-shadow:0 5px 15px rgba(16,43,63,.04)}
+  .menu-card:active{transform:scale(.99)}
+  .menu-card-top{display:flex;justify-content:space-between;align-items:flex-start}
+  .menu-icon{width:42px;height:42px;border-radius:13px;background:#e7f4f0;color:var(--teal);display:grid;place-items:center;font-size:20px;font-weight:900}
+  .menu-status{font-size:9px;font-weight:850;color:#71858e;background:#eff3f4;padding:6px 9px;border-radius:20px}
+  .menu-card h3{font-size:18px;color:var(--navy);margin:12px 0 4px}
+  .menu-card p{font-size:11px;color:var(--muted);margin:0;max-width:430px;line-height:1.4}
+  .menu-card-bottom{margin-top:auto;display:flex;align-items:center;gap:10px}
+  .mini-track{height:5px;background:#e8eff0;border-radius:10px;overflow:hidden;flex:1}.mini-fill{height:100%;background:var(--teal);width:0}
+  .menu-card .arrow{font-size:17px;color:var(--teal);font-weight:900}
+  .menu-steps{display:flex;align-items:center;gap:7px;margin-top:18px;color:#6c8088;font-size:10px;font-weight:700}
+  .menu-steps span{height:1px;background:#cddadc;flex:1}
+  /* Objectives */
+  .objective-layout{display:grid;grid-template-columns:1.05fr .95fr;gap:17px}
+  .objective-card{padding:20px 22px}
+  .objective-list{margin-top:12px}
+  .objective-item{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid #edf1f2}
+  .objective-item:last-child{border-bottom:0}
+  .objective-item strong{font-size:12px;display:block;margin-bottom:3px;color:var(--navy)}
+  .objective-item p{font-size:11px;line-height:1.4;color:var(--muted);margin:0}
+  .flow-card{padding:20px;background:var(--navy);color:white;min-height:330px;position:relative;overflow:hidden}
+  .flow-card h3{color:#fff;font-size:18px;margin:2px 0 6px}.flow-card .hint{color:#b6cbd1}
+  .flow-list{display:flex;flex-direction:column;gap:10px;margin-top:20px;position:relative}
+  .flow-list:before{content:"";position:absolute;left:17px;top:20px;bottom:20px;border-left:2px dashed rgba(183,221,214,.42)}
+  .flow-step{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+  .flow-step b{width:35px;height:35px;border-radius:11px;background:#e4f6ef;color:var(--teal);display:grid;place-items:center;font-size:12px;flex:none}
+  .flow-step span{font-size:12px;font-weight:750;color:#f4fbfa}.flow-step small{display:block;font-size:10px;color:#a9c4cc;font-weight:500;margin-top:2px}
+  .goal-bottom{display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding:12px 15px;background:#e7f3ef;border:1px solid #cce6dd;border-radius:12px}
+  .goal-bottom p{font-size:11px;color:#38675e;margin:0;max-width:720px}
+  /* Lesson */
+  .lesson-layout{display:grid;grid-template-columns:1.03fr .97fr;gap:17px;align-items:stretch}
+  .lesson-card{padding:18px 20px}
+  .concept-formula{display:flex;align-items:center;gap:8px;margin:15px 0 12px}
+  .formula-part{flex:1;min-height:88px;border:1px solid #d8e5e7;background:#f8fbfa;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:9px 7px;text-align:center;gap:5px}
+  .formula-part.selected{background:#e3f4ee;border:2px solid var(--teal);padding:8px 6px}
+  .formula-part strong{font-size:12px;color:var(--navy)}.formula-part small{font-size:9px;color:#6c8189;line-height:1.25}
+  .formula-plus{font-size:21px;color:#92a8ae;font-weight:500}
+  .detail-panel{background:#eef5f4;border-radius:12px;padding:13px 14px;min-height:91px}
+  .detail-panel strong{display:block;font-size:12px;color:var(--teal);margin-bottom:5px}.detail-panel p{font-size:11px;color:#506a74;line-height:1.5;margin:0}
+  .definition-callout{padding:17px 18px;background:#fff9ed;border:1px solid #f0dfbb;border-radius:14px;margin-bottom:12px}
+  .definition-callout p{font-size:13px;line-height:1.55;color:#594c36;margin:7px 0 0}
+  .check-panel{padding:14px 15px;background:#f7faf9;border:1px solid var(--line);border-radius:13px}
+  .check-panel h3{font-size:13px;margin:0 0 8px;color:var(--navy)}
+  .choice-row{display:flex;gap:8px;flex-wrap:wrap}
+  .choice{border:1px solid #cfdcde;background:#fff;padding:8px 11px;border-radius:9px;color:#365461;font-size:10px;font-weight:750;text-align:left}
+  .choice.selected{border-color:var(--teal);background:#e6f4ef;color:var(--teal)}
+  .choice.correct{border-color:#7fc8a7;background:#e7f6ee;color:#176b4b}
+  .choice.wrong{border-color:#e7b3a6;background:#fff0ec;color:#9e453c}
+  /* Types */
+  .classification-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .class-item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-height:94px}
+  .class-item strong{display:block;font-size:11px;color:var(--navy);margin-bottom:4px}
+  .class-item p{font-size:10px;line-height:1.35;color:var(--muted);margin:0 0 8px}
+  .class-actions{display:flex;gap:6px}.class-actions button{font-size:9px;padding:6px 8px;border-radius:7px;border:1px solid #d7e1e3;background:#f8faf9;color:#506b76;font-weight:800}
+  .class-actions button.picked{background:#e5f4ef;border-color:#9ed5c1;color:#12725f}
+  .class-feedback{font-size:9px;line-height:1.35;margin-top:6px;color:#627982;min-height:12px}
+  .sequence-box{padding:14px 16px}
+  .sequence-list{display:flex;flex-direction:column;gap:6px;margin:11px 0}
+  .sequence-item{display:flex;align-items:center;gap:9px;border:1px solid #e0e8e9;background:#fbfcfc;padding:7px 8px;border-radius:9px;min-height:37px}
+  .sequence-item .seq-no{width:22px;height:22px;border-radius:7px;background:#e8f1f1;color:#58727c;display:grid;place-items:center;font-size:10px;font-weight:900;flex:none}
+  .sequence-item span{font-size:10px;color:#36515e;line-height:1.3;flex:1}
+  .move-group{display:flex;gap:4px}.move-group button{border:1px solid #d9e3e5;background:#fff;border-radius:6px;width:25px;height:25px;color:#41616d;font-weight:900}
+  .subhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  /* Impact */
+  .impact-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:13px 0}
+  .impact-tab{background:#fff;border:1px solid var(--line);border-radius:12px;min-height:83px;padding:11px 9px;text-align:center;color:#43606d;font-size:10px;font-weight:800}
+  .impact-tab .impact-emoji{font-size:20px;display:block;margin-bottom:6px}
+  .impact-tab.active{border:2px solid var(--teal);background:#e7f4ef;color:var(--teal);padding:10px 8px}
+  .impact-detail{padding:16px 17px;display:grid;grid-template-columns:1fr 1fr;gap:17px;background:#fff;border:1px solid var(--line);border-radius:14px}
+  .impact-detail h3{font-size:13px;color:var(--navy);margin:0 0 6px}.impact-detail p{font-size:11px;color:#536d77;line-height:1.5;margin:0}
+  .case-box{margin-top:13px;background:var(--navy);border-radius:14px;padding:15px 17px;color:#fff;display:grid;grid-template-columns:.8fr 1.2fr;gap:18px;align-items:center}
+  .case-box h3{font-size:14px;color:#fff;margin:0 0 5px}.case-box p{font-size:10px;color:#c2d6db;line-height:1.4;margin:0}
+  .case-options{display:grid;grid-template-columns:1fr;gap:6px}.case-options button{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#f5fbfa;text-align:left;border-radius:8px;padding:7px 9px;font-size:10px;line-height:1.35}
+  .case-options button.chosen{border-color:#f1bd58;background:rgba(241,189,88,.16)}
+  .case-feedback{font-size:10px;line-height:1.35;color:#f6d99d;margin-top:7px;display:none}.case-feedback.show{display:block}
+  /* Practice */
+  .practice-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+  .question-card{padding:15px 15px 13px;min-height:395px;display:flex;flex-direction:column}
+  .q-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .q-number{font-size:9px;font-weight:900;color:var(--teal);letter-spacing:1px}
+  .q-state{font-size:9px;font-weight:800;color:#788d95;background:#eff3f4;padding:5px 8px;border-radius:20px}
+  .question-card h3{font-size:13px;line-height:1.4;color:var(--navy);margin:0 0 8px}
+  .scenario{background:#f2f7f6;border-left:3px solid var(--teal);padding:9px 10px;border-radius:0 8px 8px 0;font-size:10px;line-height:1.4;color:#506b76;margin-bottom:10px}
+  .q-options{display:flex;flex-direction:column;gap:6px}
+  .q-options button{background:#fff;border:1px solid #dbe5e6;color:#405d68;text-align:left;border-radius:8px;padding:8px 9px;font-size:10px;line-height:1.35}
+  .q-options button.chosen{border-color:var(--teal);background:#e8f4ef;color:#126e5e}
+  .q-options button.right{border-color:#80c9a8;background:#e7f6ee;color:#176b4b}
+  .q-options button.incorrect{border-color:#e4b0a6;background:#fff1ed;color:#9d463e}
+  .q-feedback{font-size:9px;line-height:1.4;padding:8px 9px;border-radius:8px;margin-top:9px;display:none}
+  .q-feedback.show{display:block}.q-feedback.good{background:#e8f6ef;color:#176b4b}.q-feedback.try{background:#fff4e8;color:#82521c}
+  .q-card-foot{margin-top:auto;padding-top:8px;display:flex;align-items:center;justify-content:space-between}
+  .review-link{border:0;background:none;color:var(--teal);font-size:9px;font-weight:850;padding:5px 0;text-decoration:underline;text-underline-offset:2px}
+  .practice-summary{margin-top:13px;padding:11px 15px;border-radius:11px;background:#e9f2f3;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#4d6874}
+  /* Reflection */
+  .reflection-layout{display:grid;grid-template-columns:1.08fr .92fr;gap:15px}
+  .reflection-card{padding:16px 18px}
+  .reflection-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #edf1f2}
+  .reflection-row:last-child{border:0}.reflection-row strong{font-size:11px;color:var(--navy);display:block;margin-bottom:3px}.reflection-row small{font-size:9px;color:var(--muted)}
+  .toggle-group{display:flex;gap:5px}.toggle-group button{border:1px solid #d5e0e1;background:#fff;color:#627780;border-radius:8px;padding:7px 9px;font-size:9px;font-weight:800}
+  .toggle-group button.active.yes{background:#e5f5ed;color:#176b4b;border-color:#a9ddc2}.toggle-group button.active.no{background:#fff3e5;color:#87551d;border-color:#efcf9e}
+  textarea{width:100%;min-height:100px;resize:vertical;border:1px solid #d7e2e3;border-radius:10px;padding:10px 11px;font-size:11px;line-height:1.45;color:var(--ink);background:#fbfdfc;outline:none}
+  textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(8,127,115,.1)}
+  .recommendation-list{display:flex;flex-direction:column;gap:8px;margin-top:11px}
+  .recommendation{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #ead8b6;background:#fff9ef;padding:10px 11px;border-radius:10px}
+  .recommendation strong{font-size:10px;color:#715021;display:block;margin-bottom:2px}.recommendation small{font-size:9px;color:#8b7656}
+  .recommendation button{border:0;background:#f2dfbd;color:#75501c;border-radius:7px;padding:7px 9px;font-size:9px;font-weight:850;white-space:nowrap}
+  .reflection-done{display:none;margin-top:10px;padding:10px 12px;border:1px solid #bde0cc;background:#eaf7ef;color:#176b4b;font-size:10px;border-radius:10px;line-height:1.4}.reflection-done.show{display:block}
+  .toast{position:absolute;right:38px;bottom:77px;background:#143c4d;color:#fff;border-radius:10px;padding:10px 14px;font-size:11px;box-shadow:var(--shadow);z-index:20;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;max-width:350px}
+  .toast.show{opacity:1;transform:translateY(0)}
+  .hidden{display:none!important}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="viewport">
+<div id="stage">
+  <!-- SLIDE 1: COVER -->
+  <section id="cover" class="screen active" aria-label="Sampul pembelajaran">
+    <div class="cover-bg"></div><div class="cover-grid"></div>
+    <div class="cover-content">
+      <div class="cover-label"><span>●</span> Materi Pembelajaran Interaktif</div>
+      <h1>Menjelajahi<br/><span>Bioteknologi</span></h1>
+      <p class="cover-subtitle">Memahami cara manusia memanfaatkan makhluk hidup dan sistem biologis untuk menghasilkan sesuatu yang bermanfaat.</p>
+      <div class="cover-meta">
+        <div><b>Biologi</b>Mata Pelajaran</div>
+        <div><b>Fase F · Kelas XII</b>Tingkat Pembelajaran</div>
+        <div><b>Wahyu Surandari</b>Pengembang</div>
+      </div>
+      <button class="btn gold" onclick="goTo(1)">Mulai Pembelajaran <span aria-hidden="true">→</span></button>
+      <div class="cover-note">Belajar bertahap · Eksplorasi konsep · Umpan balik langsung</div>
+    </div>
+    <div class="molecule" aria-hidden="true">
+      <div class="orbit one"></div><div class="orbit two"></div><div class="orbit three"></div>
+      <div class="core">BIO</div><div class="node n1">DNA</div><div class="node n2">菌</div><div class="node n3">✳</div><div class="node n4">＋</div>
+    </div>
+    <div class="cover-footer"><span>RUANG MURID · BIOLOGI KELAS XII</span><span>Belajar memahami, bukan sekadar menghafal</span></div>
+  </section>
+
+  <!-- APP SHELL SLIDES 2-8 -->
+  <section id="app" class="screen" aria-label="Ruang pembelajaran">
+    <header class="topbar">
+      <div class="brand-mark">B</div>
+      <div class="bar-title"><div class="bar-kicker">Biologi · Fase F / Kelas XII</div><div class="bar-heading" id="headerTitle">Menu Pembelajaran</div></div>
+      <div class="progress-wrap"><div class="progress-meta"><span>PROGRES PEMBELAJARAN</span><strong id="progressText">0%</strong></div><div class="progress-track"><div class="progress-fill" id="progressFill"></div></div></div>
+      <button class="menu-main" onclick="goTo(1)"><span aria-hidden="true">⌂</span> Menu Utama</button>
+    </header>
+    <main class="main-area">
+      <!-- SLIDE 2 MENU -->
+      <div class="slide-content" data-slide="1">
+        <div class="scroll-area">
+          <div class="menu-intro">
+            <div><div class="eyebrow">Mulai dari sini</div><h2>Menu Pembelajaran</h2><p class="lead" style="margin:0">Ikuti alur belajar dari tujuan, pendalaman konsep, latihan penerapan, hingga refleksi.</p></div>
+            <div class="menu-overview"><b id="menuDoneText">0 dari 4 bagian selesai</b><br/>Progres tersimpan selama halaman ini terbuka.</div>
+          </div>
+          <div class="menu-grid">
+            <button class="menu-card" onclick="goTo(2)">
+              <div class="menu-card-top"><div class="menu-icon">◎</div><span class="menu-status" id="statusGoal">Belum dibuka</span></div>
+              <h3>Tujuan Pembelajaran</h3><p>Kenali capaian yang akan kamu kuasai dan peta perjalanan materi.</p>
+              <div class="menu-card-bottom"><div class="mini-track"><div class="mini-fill" id="fillGoal"></div></div><span class="arrow">→</span></div>
+            </button>
+            <button class="menu-card" onclick="goTo(3)">
+              <div class="menu-card-top"><div class="menu-icon">⌘</div><span class="menu-status" id="statusMaterial">0/3 submateri</span></div>
+              <h3>Materi Lengkap</h3><p>Jelajahi definisi, macam-macam bioteknologi, serta dampaknya secara bertahap.</p>
+              <div class="menu-card-bottom"><div class="mini-track"><div class="mini-fill" id="fillMaterial"></div></div><span class="arrow">→</span></div>
+            </button>
+            <button class="menu-card" onclick="goTo(6)">
+              <div class="menu-card-top"><div class="menu-icon">▤</div><span class="menu-status" id="statusPractice">0/3 soal</span></div>
+              <h3>Latihan Soal</h3><p>Gunakan konsep untuk menganalisis kasus bioteknologi dalam kehidupan.</p>
+              <div class="menu-card-bottom"><div class="mini-track"><div class="mini-fill" id="fillPractice"></div></div><span class="arrow">→</span></div>
+            </button>
+            <button class="menu-card" onclick="goTo(7)">
+              <div class="menu-card-top"><div class="menu-icon">✎</div><span class="menu-status" id="statusReflection">Belum diisi</span></div>
+              <h3>Refleksi Pembelajaran</h3><p>Nilai pemahamanmu dan dapatkan saran bagian yang perlu dipelajari kembali.</p>
+              <div class="menu-card-bottom"><div class="mini-track"><div class="mini-fill" id="fillReflection"></div></div><span class="arrow">→</span></div>
+            </button>
+          </div>
+          <div class="menu-steps"><b>ALUR BELAJAR</b><span></span>Tujuan <b>1</b> <span></span>Materi <b>2</b> <span></span>Latihan <b>3</b> <span></span>Refleksi <b>4</b></div>
+        </div>
+      </div>
+
+      <!-- SLIDE 3 GOALS -->
+      <div class="slide-content" data-slide="2">
+        <div class="scroll-area">
+          <div class="section-head"><div><div class="eyebrow">Tahap 01 · Orientasi</div><h2>Tujuan Pembelajaran</h2><p class="lead">Setelah mengikuti pembelajaran ini, kamu diharapkan mampu menjelaskan konsep bioteknologi, membedakan macam-macamnya, serta menganalisis dampaknya.</p></div><span class="pill">Fokus belajar</span></div>
+          <div class="objective-layout">
+            <div class="card objective-card">
+              <div class="small-label">Capaian yang dituju</div>
+              <div class="objective-list">
+                <div class="objective-item"><div class="number-dot">01</div><div><strong>Mendeskripsikan konsep bioteknologi</strong><p>Menjelaskan pengertian, unsur utama, dan prinsip pemanfaatan sistem biologis.</p></div></div>
+                <div class="objective-item"><div class="number-dot">02</div><div><strong>Mengidentifikasi macam-macam bioteknologi</strong><p>Membedakan bioteknologi konvensional dan modern berdasarkan proses serta contohnya.</p></div></div>
+                <div class="objective-item"><div class="number-dot">03</div><div><strong>Menganalisis dampak bioteknologi</strong><p>Menimbang manfaat, risiko, dan penerapan yang bertanggung jawab di berbagai bidang.</p></div></div>
+              </div>
+            </div>
+            <div class="flow-card">
+              <div class="small-label" style="color:#9fc8c4">Peta eksplorasi</div><h3>Perjalanan belajarmu</h3><p class="hint">Konsep dibangun dari dasar menuju penerapan dan penilaian dampak.</p>
+              <div class="flow-list">
+                <div class="flow-step"><b>1</b><span>Definisi bioteknologi<small>Apa yang dimanfaatkan dan dihasilkan?</small></span></div>
+                <div class="flow-step"><b>2</b><span>Macam-macam bioteknologi<small>Konvensional dan modern</small></span></div>
+                <div class="flow-step"><b>3</b><span>Dampak bioteknologi<small>Manfaat, risiko, dan tanggung jawab</small></span></div>
+                <div class="flow-step"><b>4</b><span>Latihan dan refleksi<small>Menerapkan konsep dan mengevaluasi diri</small></span></div>
+              </div>
+            </div>
+          </div>
+          <div class="goal-bottom"><p><b>Strategi belajar:</b> baca konsep, eksplorasi diagram, jawab pertanyaan, lalu gunakan umpan balik untuk memperbaiki pemahaman.</p><button class="btn" id="goalReady" onclick="markGoalReady()">Saya siap belajar ✓</button></div>
+        </div>
+      </div>
+
+      <!-- SLIDE 4 DEFINITION -->
+      <div class="slide-content" data-slide="3">
+        <div class="scroll-area">
+          <div class="section-head"><div><div class="eyebrow">Tahap 02 · Materi 1 dari 3</div><h2>Definisi Bioteknologi</h2><p class="lead">Bioteknologi menggabungkan pengetahuan biologi dan teknologi untuk memanfaatkan organisme hidup, sel, atau komponen biologis.</p></div><span class="pill">Konsep dasar</span></div>
+          <div class="lesson-layout">
+            <div class="card lesson-card">
+              <div class="subhead"><div class="small-label">Eksplorasi diagram · pilih bagian</div><span class="tag">Klik salah satu</span></div>
+              <div class="concept-formula">
+                <button class="formula-part selected" data-concept="organism" onclick="showConcept('organism',this)"><strong>Organisme</strong><small>mikroba, sel, enzim</small></button><span class="formula-plus">+</span>
+                <button class="formula-part" data-concept="process" onclick="showConcept('process',this)"><strong>Proses</strong><small>fermentasi, kultur, rekayasa</small></button><span class="formula-plus">→</span>
+                <button class="formula-part" data-concept="product" onclick="showConcept('product',this)"><strong>Produk / jasa</strong><small>pangan, obat, layanan</small></button>
+              </div>
+              <div class="detail-panel" id="conceptDetail"><strong>1. Organisme atau komponen biologis</strong><p>Bioteknologi menggunakan makhluk hidup atau bagian darinya, seperti bakteri, khamir, sel tumbuhan, enzim, maupun materi genetik.</p></div>
+              <div style="margin-top:13px" class="hint">Perhatikan: organisme tidak selalu harus berupa makhluk hidup utuh. Enzim atau sel juga dapat dimanfaatkan dalam proses bioteknologi.</div>
+            </div>
+            <div>
+              <div class="definition-callout"><div class="small-label" style="color:#9b732c">Inti definisi</div><p><b>Bioteknologi</b> adalah penerapan prinsip ilmiah dan rekayasa dengan menggunakan organisme hidup, sel, atau bagian biologis untuk menghasilkan produk dan jasa yang bermanfaat bagi manusia.</p></div>
+              <div class="check-panel">
+                <h3>Cek pemahaman konsep</h3><p class="hint" style="margin-bottom:9px">Sebuah industri menggunakan enzim dari mikroorganisme untuk membantu menghasilkan keju. Unsur yang menunjukkan pemanfaatan biologi adalah …</p>
+                <div class="choice-row" id="defChoices">
+                  <button class="choice" onclick="checkDefinition('a',this)">A. Mesin pengemas</button>
+                  <button class="choice" onclick="checkDefinition('b',this)">B. Enzim mikroorganisme</button>
+                  <button class="choice" onclick="checkDefinition('c',this)">C. Desain label</button>
+                </div>
+                <div class="feedback" id="defFeedback"></div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:15px"><span class="hint">Setelah memahami unsur dasar, lanjutkan untuk membedakan cara penerapannya.</span><button class="btn secondary" onclick="goTo(4)">Lanjut: Macam-macam →</button></div>
+        </div>
+      </div>
+
+      <!-- SLIDE 5 TYPES -->
+      <div class="slide-content" data-slide="4">
+        <div class="scroll-area">
+          <div class="section-head"><div><div class="eyebrow">Tahap 02 · Materi 2 dari 3</div><h2>Macam-macam Bioteknologi</h2><p class="lead">Secara umum, bioteknologi dapat dibedakan menjadi konvensional dan modern. Pembeda utamanya terletak pada teknik yang digunakan.</p></div><span class="pill">Klasifikasi dan urutan proses</span></div>
+          <div class="two-col">
+            <div class="card lesson-card">
+              <div class="subhead"><div class="small-label">A. Klasifikasikan contoh</div><span class="tag">Pilih jenisnya</span></div>
+              <div class="classification-grid" id="classificationGrid">
+                <div class="class-item" data-id="tempe"><strong>1. Pembuatan tempe</strong><p>Kedelai difermentasi oleh kapang *Rhizopus*.</p><div class="class-actions"><button onclick="classify('tempe','konvensional',this)">Konvensional</button><button onclick="classify('tempe','modern',this)">Modern</button></div><div class="class-feedback" id="cf-tempe"></div></div>
+                <div class="class-item" data-id="insulin"><strong>2. Insulin rekombinan</strong><p>Gen insulin manusia diekspresikan oleh bakteri.</p><div class="class-actions"><button onclick="classify('insulin','konvensional',this)">Konvensional</button><button onclick="classify('insulin','modern',this)">Modern</button></div><div class="class-feedback" id="cf-insulin"></div></div>
+                <div class="class-item" data-id="yogurt"><strong>3. Pembuatan yoghurt</strong><p>Susu difermentasi oleh bakteri asam laktat.</p><div class="class-actions"><button onclick="classify('yogurt','konvensional',this)">Konvensional</button><button onclick="classify('yogurt','modern',this)">Modern</button></div><div class="class-feedback" id="cf-yogurt"></div></div>
+                <div class="class-item" data-id="golden"><strong>4. Tanaman hasil rekayasa genetik</strong><p>Materi genetik diubah untuk memperoleh sifat tertentu.</p><div class="class-actions"><button onclick="classify('golden','konvensional',this)">Konvensional</button><button onclick="classify('golden','modern',this)">Modern</button></div><div class="class-feedback" id="cf-golden"></div></div>
+              </div>
+              <div class="feedback" id="classSummary"></div>
+            </div>
+            <div class="card sequence-box">
+              <div class="subhead"><div class="small-label">B. Susun proses insulin rekombinan</div><span class="tag">Gunakan ↑ ↓</span></div>
+              <p class="hint" style="margin:7px 0 0">Urutkan tahapan dari awal hingga produk siap digunakan. Tekan tombol naik/turun pada setiap baris.</p>
+              <div class="sequence-list" id="sequenceList"></div>
+              <div style="display:flex;align-items:center;gap:8px"><button class="btn" onclick="checkSequence()">Periksa urutan</button><button class="btn ghost" onclick="resetSequence()">Atur ulang</button></div>
+              <div class="feedback" id="sequenceFeedback"></div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><span class="hint">Petunjuk: konvensional umumnya memanfaatkan proses biologis sederhana; modern melibatkan teknik lebih terarah seperti rekayasa genetika.</span><button class="btn secondary" onclick="goTo(5)">Lanjut: Dampak →</button></div>
+        </div>
+      </div>
+
+      <!-- SLIDE 6 IMPACT -->
+      <div class="slide-content" data-slide="5">
+        <div class="scroll-area">
+          <div class="section-head"><div><div class="eyebrow">Tahap 02 · Materi 3 dari 3</div><h2>Dampak Bioteknologi</h2><p class="lead">Bioteknologi dapat memberi manfaat besar, tetapi setiap penerapan tetap perlu dinilai berdasarkan konteks, bukti ilmiah, dan prinsip kehati-hatian.</p></div><span class="pill">Analisis manfaat dan risiko</span></div>
+          <div class="small-label">Jelajahi bidang dampak · pilih salah satu kartu</div>
+          <div class="impact-grid">
+            <button class="impact-tab active" onclick="showImpact('health',this)"><span class="impact-emoji">✚</span>Kesehatan</button>
+            <button class="impact-tab" onclick="showImpact('environment',this)"><span class="impact-emoji">♧</span>Lingkungan</button>
+            <button class="impact-tab" onclick="showImpact('economy',this)"><span class="impact-emoji">▤</span>Ekonomi</button>
+            <button class="impact-tab" onclick="showImpact('ethics',this)"><span class="impact-emoji">⚖</span>Sosial & Etika</button>
+          </div>
+          <div class="impact-detail" id="impactDetail">
+            <div><h3>Potensi manfaat</h3><p>Produksi insulin, vaksin, antibiotik, dan alat diagnosis dapat membantu pencegahan maupun penanganan penyakit.</p></div>
+            <div><h3>Hal yang perlu diperhatikan</h3><p>Produk bioteknologi untuk kesehatan harus melalui pengujian mutu, keamanan, dan efektivitas sebelum digunakan secara luas.</p></div>
+          </div>
+          <div class="case-box">
+            <div><div class="small-label" style="color:#a8cbc7">Studi kasus penerapan</div><h3>Tanaman tahan hama</h3><p>Suatu wilayah mempertimbangkan penggunaan tanaman hasil rekayasa genetik yang tahan terhadap serangga hama. Keputusan apa yang paling bertanggung jawab?</p></div>
+            <div><div class="case-options" id="impactChoices">
+              <button onclick="answerImpact('a',this)">A. Menanam seluas mungkin tanpa pemantauan karena hasil panen berpotensi meningkat.</button>
+              <button onclick="answerImpact('b',this)">B. Menilai keamanan, memantau keanekaragaman dan resistensi hama, serta memberi informasi terbuka kepada masyarakat.</button>
+              <button onclick="answerImpact('c',this)">C. Menolak semua teknologi biologi tanpa menilai bukti dan konteks penerapannya.</button>
+            </div><div class="case-feedback" id="impactFeedback"></div></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><span class="hint">Kesimpulan: manfaat dan risiko perlu ditimbang bersama; penerapan yang baik memerlukan pengawasan dan evaluasi.</span><button class="btn secondary" onclick="goTo(6)">Lanjut: Latihan Soal →</button></div>
+        </div>
+      </div>
+
+      <!-- SLIDE 7 PRACTICE -->
+      <div class="slide-content" data-slide="6">
+        <div class="scroll-area">
+          <div class="section-head"><div><div class="eyebrow">Tahap 03 · Penerapan konsep</div><h2>Latihan Soal Berbasis Kasus</h2><p class="lead">Baca situasi, tentukan jawaban paling tepat, lalu pelajari alasan di balik umpan baliknya. Kamu dapat mengubah pilihan untuk memperbaiki jawaban.</p></div><span class="pill">3 kasus analitis</span></div>
+          <div class="practice-grid">
+            <article class="card question-card" data-q="1">
+              <div class="q-top"><span class="q-number">KASUS 01 · KONSEP</span><span class="q-state" id="qstate1">Belum dijawab</span></div>
+              <h3>Produk pangan hasil fermentasi</h3>
+              <div class="scenario">Kelompok siswa membuat yoghurt dengan bantuan bakteri asam laktat. Bakteri mengubah sebagian laktosa menjadi asam laktat sehingga susu mengental dan terasa asam.</div>
+              <p class="hint" style="font-weight:750;color:#3b5966">Mengapa kegiatan ini termasuk bioteknologi?</p>
+              <div class="q-options">
+                <button onclick="answerQuestion(1,'a',this)">A. Karena hanya mengubah bentuk susu menggunakan alat.</button>
+                <button onclick="answerQuestion(1,'b',this)">B. Karena memanfaatkan mikroorganisme dalam proses menghasilkan produk.</button>
+                <button onclick="answerQuestion(1,'c',this)">C. Karena semua makanan asam termasuk produk rekayasa genetika.</button>
+              </div>
+              <div class="q-feedback" id="qfeedback1"></div><div class="q-card-foot"><span class="hint">Terkait: definisi</span><button class="review-link" onclick="goTo(3)">Tinjau konsep ↗</button></div>
+            </article>
+            <article class="card question-card" data-q="2">
+              <div class="q-top"><span class="q-number">KASUS 02 · KLASIFIKASI</span><span class="q-state" id="qstate2">Belum dijawab</span></div>
+              <h3>Produksi insulin</h3>
+              <div class="scenario">Sebuah perusahaan memasukkan gen penghasil insulin manusia ke dalam plasmid bakteri. Bakteri kemudian dikultur untuk menghasilkan insulin yang dimurnikan.</div>
+              <p class="hint" style="font-weight:750;color:#3b5966">Teknik tersebut termasuk …</p>
+              <div class="q-options">
+                <button onclick="answerQuestion(2,'a',this)">A. Bioteknologi konvensional, karena memakai bakteri.</button>
+                <button onclick="answerQuestion(2,'b',this)">B. Bioteknologi modern, karena melibatkan rekayasa materi genetik.</button>
+                <button onclick="answerQuestion(2,'c',this)">C. Bukan bioteknologi, karena produknya berupa obat.</button>
+              </div>
+              <div class="q-feedback" id="qfeedback2"></div><div class="q-card-foot"><span class="hint">Terkait: macam-macam</span><button class="review-link" onclick="goTo(4)">Tinjau konsep ↗</button></div>
+            </article>
+            <article class="card question-card" data-q="3">
+              <div class="q-top"><span class="q-number">KASUS 03 · EVALUASI</span><span class="q-state" id="qstate3">Belum dijawab</span></div>
+              <h3>Menimbang dampak teknologi</h3>
+              <div class="scenario">Petani ingin menggunakan varietas tanaman tahan hama. Sebagian warga mendukung karena berpotensi mengurangi kehilangan panen, sementara warga lain khawatir terhadap dampak ekologis.</div>
+              <p class="hint" style="font-weight:750;color:#3b5966">Langkah awal paling tepat adalah …</p>
+              <div class="q-options">
+                <button onclick="answerQuestion(3,'a',this)">A. Menggunakan varietas tersebut tanpa kajian karena tujuannya baik.</button>
+                <button onclick="answerQuestion(3,'b',this)">B. Mengkaji bukti keamanan, manfaat, risiko, dan kondisi ekosistem setempat.</button>
+                <button onclick="answerQuestion(3,'c',this)">C. Mengabaikan semua informasi yang berbeda dari pendapat sendiri.</button>
+              </div>
+              <div class="q-feedback" id="qfeedback3"></div><div class="q-card-foot"><span class="hint">Terkait: dampak</span><button class="review-link" onclick="goTo(5)">Tinjau konsep ↗</button></div>
+            </article>
+          </div>
+          <div class="practice-summary"><span id="practiceSummaryText">Belum ada soal yang dijawab dengan benar.</span><button class="btn secondary" onclick="goTo(7)">Lanjut ke Refleksi →</button></div>
+        </div>
+      </div>
+
+      <!-- SLIDE 8 REFLECTION -->
+      <div class="slide-content" data-slide="7">
+        <div class="scroll-area">
+          <div class="section-head"><div><div class="eyebrow">Tahap 04 · Evaluasi diri</div><h2>Refleksi Pembelajaran</h2><p class="lead">Kenali bagian yang sudah kamu kuasai dan bagian yang masih perlu ditinjau. Pilihanmu akan menghasilkan rekomendasi belajar.</p></div><span class="pill">Belajar secara mandiri</span></div>
+          <div class="reflection-layout">
+            <div class="card reflection-card">
+              <div class="small-label">Penilaian pemahaman diri</div>
+              <div class="reflection-row"><div><strong>1. Definisi Bioteknologi</strong><small>Pengertian dan unsur utama bioteknologi</small></div><div class="toggle-group"><button id="rdef-yes" onclick="setReflection('definition','yes')">Sudah Paham</button><button id="rdef-no" onclick="setReflection('definition','no')">Perlu Diulang</button></div></div>
+              <div class="reflection-row"><div><strong>2. Macam-macam Bioteknologi</strong><small>Konvensional, modern, serta contoh penerapannya</small></div><div class="toggle-group"><button id="rtypes-yes" onclick="setReflection('types','yes')">Sudah Paham</button><button id="rtypes-no" onclick="setReflection('types','no')">Perlu Diulang</button></div></div>
+              <div class="reflection-row"><div><strong>3. Dampak Bioteknologi</strong><small>Manfaat, risiko, dan penerapan bertanggung jawab</small></div><div class="toggle-group"><button id="rimpact-yes" onclick="setReflection('impact','yes')">Sudah Paham</button><button id="rimpact-no" onclick="setReflection('impact','no')">Perlu Diulang</button></div></div>
+              <div style="margin-top:14px"><label class="small-label" for="reflectionNote">Catatan singkat pembelajaran</label><textarea id="reflectionNote" placeholder="Tuliskan konsep yang paling kamu pahami, hal yang masih membingungkan, atau contoh bioteknologi yang kamu temui ..." oninput="state.reflectionNote=this.value"></textarea></div>
+              <div style="display:flex;justify-content:flex-end;margin-top:11px"><button class="btn" onclick="submitReflection()">Simpan Refleksi ✓</button></div>
+              <div id="reflectionDone" class="reflection-done"></div>
+            </div>
+            <div class="card reflection-card">
+              <div class="small-label">Rekomendasi otomatis</div><h3 style="font-size:17px;margin:7px 0 5px;color:var(--navy)">Rute belajar berikutnya</h3><p class="hint">Bagian yang kamu tandai “Perlu Diulang” akan muncul di sini.</p>
+              <div id="recommendationList" class="recommendation-list"><div class="soft-card" style="padding:14px;font-size:10px;color:#69808a;line-height:1.5">Pilih status pemahaman pada ketiga submateri untuk melihat rekomendasi yang sesuai.</div></div>
+              <div style="margin-top:17px;padding:13px;background:#edf5f3;border-radius:11px"><div class="small-label" style="color:var(--teal)">Ingat</div><p style="font-size:11px;line-height:1.5;color:#4e6b72;margin:6px 0 0">Belum paham bukan kegagalan. Mengulang bagian tertentu merupakan strategi belajar yang membantu konsep menjadi lebih kuat.</p></div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><span class="hint">Selesaikan refleksi dengan jujur agar rekomendasi belajar benar-benar membantu.</span><button class="btn secondary" onclick="goTo(1)">Kembali ke Menu Utama ⌂</button></div>
+        </div>
+      </div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </main>
+    <footer class="footer">
+      <button class="nav-btn" id="backBtn" onclick="navigate(-1)">← Kembali</button>
+      <div class="foot-guide" id="footerGuide">Pilih salah satu menu untuk memulai alur pembelajaran.</div>
+      <button class="nav-btn primary" id="nextBtn" onclick="navigate(1)">Lanjut →</button>
+    </footer>
+  </section>
+</div>
+</div>
+<script>
+(function(){
+  const STAGE_W=1280, STAGE_H=720;
+  const stage=document.getElementById('stage');
+  function scaleStage(){
+    const vw=window.innerWidth, vh=window.innerHeight;
+    const scale=Math.min(vw/STAGE_W,vh/STAGE_H);
+    stage.style.transform='scale('+scale+')';
+    stage.style.left=((vw-STAGE_W*scale)/2)+'px';
+    stage.style.top=((vh-STAGE_H*scale)/2)+'px';
+  }
+  window.addEventListener('resize',scaleStage,{passive:true}); scaleStage();
+
+  const titles={1:'Menu Pembelajaran',2:'Tujuan Pembelajaran',3:'Definisi Bioteknologi',4:'Macam-macam Bioteknologi',5:'Dampak Bioteknologi',6:'Latihan Soal',7:'Refleksi Pembelajaran'};
+  const guides={1:'Pilih kartu menu untuk membuka bagian pembelajaran. Progres akan diperbarui saat kamu menyelesaikan aktivitas.',2:'Pahami capaian belajar dan urutan eksplorasi. Tekan “Saya siap belajar” setelah membaca tujuan.',3:'Klik setiap unsur diagram untuk meninjau konsep, lalu jawab pertanyaan pemahaman.',4:'Klasifikasikan contoh dan susun urutan produksi insulin rekombinan. Baca umpan balik setelah memeriksa.',5:'Pilih bidang dampak untuk meninjau manfaat dan hal yang perlu diperhatikan, kemudian analisis studi kasus.',6:'Jawab tiga kasus dengan memilih opsi. Pelajari alasan jawaban dan tinjau ulang konsep bila diperlukan.',7:'Tandai pemahaman setiap submateri, tulis catatan, lalu simpan refleksi untuk melihat rekomendasi.'};
+  const state={
+    slide:0,goalReady:false,definition:false,classification:{},sequence:false,impact:false,
+    practice:{1:null,2:null,3:null},reflection:{definition:null,types:null,impact:null},reflectionNote:'',reflectionSubmitted:false
+  };
+  const correctClass={tempe:'konvensional',insulin:'modern',yogurt:'konvensional',golden:'modern'};
+  const sequenceCorrect=['isolasi','gabung','masuk','kultur','murnikan'];
+  const sequenceLabels={isolasi:'Mengisolasi gen penghasil insulin dari DNA manusia',gabung:'Menggabungkan gen insulin ke plasmid dengan bantuan enzim',masuk:'Memasukkan plasmid rekombinan ke dalam bakteri',kultur:'Mengultur bakteri agar menghasilkan insulin',murnikan:'Memanen dan memurnikan insulin'};
+  let sequenceOrder=['masuk','isolasi','kultur','gabung','murnikan'];
+  const impactData={
+    health:{title:'Kesehatan',benefit:'Produksi insulin, vaksin, antibiotik, dan alat diagnosis dapat membantu pencegahan maupun penanganan penyakit.',caution:'Produk bioteknologi untuk kesehatan harus melalui pengujian mutu, keamanan, dan efektivitas sebelum digunakan secara luas.'},
+    environment:{title:'Lingkungan',benefit:'Mikroorganisme dapat dimanfaatkan untuk pengolahan limbah dan bioremediasi. Tanaman tertentu juga dapat mengurangi kehilangan hasil akibat hama.',caution:'Perlu memantau dampak terhadap organisme bukan sasaran, aliran gen, keanekaragaman hayati, dan kemungkinan munculnya resistensi.'},
+    economy:{title:'Ekonomi',benefit:'Bioteknologi dapat meningkatkan efisiensi produksi, menghasilkan produk bernilai tambah, dan membuka peluang industri serta pekerjaan.',caution:'Akses teknologi, biaya benih atau produk, ketergantungan pada pemasok, dan pemerataan manfaat perlu dipertimbangkan.'},
+    ethics:{title:'Sosial dan etika',benefit:'Teknologi dapat memperluas pilihan solusi bagi kebutuhan pangan, kesehatan, dan lingkungan.',caution:'Pengambilan keputusan perlu memperhatikan transparansi, hak konsumen, nilai sosial, kesejahteraan, serta komunikasi berbasis bukti.'}
+  };
+  const questionData={
+    1:{correct:'b',explain:'Tepat. Bakteri asam laktat merupakan mikroorganisme yang dimanfaatkan untuk mengubah bahan baku menjadi yoghurt. Pemanfaatan organisme atau bagian biologis dalam proses menghasilkan produk merupakan inti bioteknologi.',wrong:'Belum tepat. Perhatikan bahwa perubahan susu terjadi karena aktivitas bakteri asam laktat, bukan semata-mata karena alat atau rasa asam. Tinjau kembali definisi bioteknologi.'},
+    2:{correct:'b',explain:'Tepat. Penyisipan gen insulin ke plasmid merupakan rekayasa materi genetik. Karena melibatkan teknik DNA rekombinan, proses ini termasuk bioteknologi modern meskipun bakteri digunakan sebagai inang.',wrong:'Belum tepat. Penggunaan bakteri saja tidak otomatis menentukan jenisnya. Ciri penting pada kasus ini adalah penyisipan gen insulin melalui teknik DNA rekombinan.'},
+    3:{correct:'b',explain:'Tepat. Keputusan bertanggung jawab didasarkan pada kajian bukti, penilaian keamanan, kondisi ekosistem, serta manfaat dan risiko. Pemantauan setelah penerapan juga penting.',wrong:'Belum tepat. Tujuan yang baik atau penolakan tanpa kajian belum cukup. Keputusan bioteknologi perlu mempertimbangkan data, konteks, manfaat, serta potensi risikonya.'}
+  };
+  const reviewTargets={1:3,2:4,3:5};
+  let toastTimer=null;
+
+  window.goTo=function(n){
+    n=Math.max(1,Math.min(7,n));
+    document.getElementById('cover').classList.remove('active');
+    document.getElementById('app').classList.add('active');
+    state.slide=n;
+    document.querySelectorAll('.slide-content').forEach(el=>el.classList.toggle('hidden',Number(el.dataset.slide)!==n));
+    document.getElementById('headerTitle').textContent=titles[n];
+    document.getElementById('footerGuide').textContent=guides[n];
+    document.getElementById('backBtn').disabled=(n===1);
+    document.getElementById('nextBtn').disabled=(n===7);
+    updateProgress(); updateReflectionUI(); updatePracticeSummary();
+    const activeScroll=document.querySelector('.slide-content[data-slide="'+n+'"] .scroll-area');
+    if(activeScroll)activeScroll.scrollTop=0;
+    if(n===4)renderSequence();
+    window.scrollTo?.(0,0);
+  };
+  window.navigate=function(dir){if(state.slide===1&&dir<0){document.getElementById('app').classList.remove('active');document.getElementById('cover').classList.add('active');state.slide=0;return;}goTo(state.slide+dir)};
+  function progressValue(){
+    let p=0;if(state.goalReady)p+=10;
+    if(state.definition)p+=15;
+    const classRight=Object.keys(state.classification).filter(k=>state.classification[k]===correctClass[k]).length;
+    p+=(classRight/4)*7.5+(state.sequence?7.5:0);
+    if(state.impact)p+=15;
+    const right=Object.keys(state.practice).filter(k=>state.practice[k]===questionData[k].correct).length;p+=right*10;
+    if(state.reflectionSubmitted)p+=15;
+    return Math.min(100,Math.round(p));
+  }
+  function updateProgress(){
+    const p=progressValue();document.getElementById('progressText').textContent=p+'%';document.getElementById('progressFill').style.width=p+'%';
+    const classRight=Object.keys(state.classification).filter(k=>state.classification[k]===correctClass[k]).length;
+    const practiceRight=Object.keys(state.practice).filter(k=>state.practice[k]===questionData[k].correct).length;
+    const materiCount=(state.definition?1:0)+(classRight===4&&state.sequence?1:0)+(state.impact?1:0);
+    setStatus('statusGoal','fillGoal',state.goalReady?'Selesai':'Belum dibuka',state.goalReady?100:0);
+    setStatus('statusMaterial','fillMaterial',materiCount+'/3 submateri',materiCount/3*100);
+    setStatus('statusPractice','fillPractice',practiceRight+'/3 benar',practiceRight/3*100);
+    setStatus('statusReflection','fillReflection',state.reflectionSubmitted?'Selesai':'Belum diisi',state.reflectionSubmitted?100:0);
+    let done=(state.goalReady?1:0)+(materiCount===3?1:0)+(practiceRight===3?1:0)+(state.reflectionSubmitted?1:0);
+    document.getElementById('menuDoneText').textContent=done+' dari 4 bagian selesai';
+    document.getElementById('practiceSummaryText').textContent=practiceRight+' dari 3 kasus dijawab benar. '+(practiceRight===3?'Semua tujuan latihan tercapai.':'Gunakan pembahasan untuk memperbaiki pemahaman.');
+  }
+  function setStatus(statusId,fillId,label,width){document.getElementById(statusId).textContent=label;document.getElementById(fillId).style.width=width+'%'}
+  function notify(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600)}
+  window.markGoalReady=function(){state.goalReady=true;document.getElementById('goalReady').textContent='Tujuan dipahami ✓';document.getElementById('goalReady').classList.add('secondary');updateProgress();notify('Tujuan pembelajaran ditandai sudah dibaca. Lanjut ke materi pertama.')};
+
+  window.showConcept=function(key,button){
+    document.querySelectorAll('.formula-part').forEach(b=>b.classList.remove('selected'));button.classList.add('selected');
+    const content={organism:['1. Organisme atau komponen biologis','Bioteknologi menggunakan makhluk hidup atau bagian darinya, seperti bakteri, khamir, sel tumbuhan, enzim, maupun materi genetik.'],process:['2. Proses atau teknik','Komponen biologis dimanfaatkan melalui proses tertentu, misalnya fermentasi, kultur jaringan, pemurnian enzim, atau rekayasa genetika.'],product:['3. Produk atau jasa','Proses tersebut menghasilkan produk atau jasa, misalnya tempe, yoghurt, insulin, bibit tanaman, pengolahan limbah, atau layanan diagnosis.']};
+    document.getElementById('conceptDetail').innerHTML='<strong>'+content[key][0]+'</strong><p>'+content[key][1]+'</p>';
+  };
+  window.checkDefinition=function(answer,button){
+    document.querySelectorAll('#defChoices .choice').forEach(b=>b.classList.remove('selected','correct','wrong'));
+    const fb=document.getElementById('defFeedback');
+    if(answer==='b'){button.classList.add('correct');fb.className='feedback show good';fb.textContent='Benar. Enzim dari mikroorganisme merupakan komponen biologis yang dimanfaatkan dalam proses pembuatan keju. Mesin dan label bukan unsur biologis.';state.definition=true;}
+    else{button.classList.add('wrong');fb.className='feedback show try';fb.innerHTML='Belum tepat. Cari unsur yang berasal dari sistem biologis dan berperan dalam proses pembuatan produk. <button class="review-link" onclick="showConcept(\'organism\',document.querySelector(\'[data-concept=organism]\'))">Tinjau unsur organisme ↗</button>';state.definition=false;}
+    updateProgress();
+  };
+
+  window.classify=function(id,answer,button){
+    const all=button.parentElement.querySelectorAll('button');all.forEach(b=>b.classList.remove('picked'));button.classList.add('picked');
+    state.classification[id]=answer;
+    const correct=answer===correctClass[id],fb=document.getElementById('cf-'+id);
+    const reasons={tempe:'Fermentasi kedelai oleh kapang merupakan contoh bioteknologi konvensional.',insulin:'Penyisipan gen insulin ke plasmid merupakan rekayasa DNA, ciri bioteknologi modern.',yogurt:'Fermentasi susu oleh bakteri asam laktat termasuk bioteknologi konvensional.',golden:'Perubahan materi genetik untuk memperoleh sifat tertentu termasuk bioteknologi modern.'};
+    fb.style.color=correct?'#17734e':'#a15a2b';fb.textContent=(correct?'Tepat. ':'Belum tepat. ')+reasons[id];
+    const right=Object.keys(state.classification).filter(k=>state.classification[k]===correctClass[k]).length;
+    const sum=document.getElementById('classSummary');
+    if(Object.keys(state.classification).length===4){sum.className='feedback show '+(right===4?'good':'try');sum.textContent=right===4?'Semua klasifikasi tepat. Kamu sudah membedakan kedua jenis bioteknologi.':'Kamu menjawab benar '+right+' dari 4 contoh. Cermati teknik yang digunakan pada setiap contoh, lalu ubah pilihan yang belum tepat.';}
+    else{sum.className='feedback show info';sum.textContent=right+' jawaban tepat dari '+Object.keys(state.classification).length+' contoh yang sudah dipilih.'}
+    updateProgress();
+  };
+  function renderSequence(){
+    const list=document.getElementById('sequenceList');list.innerHTML='';
+    sequenceOrder.forEach((id,index)=>{
+      const row=document.createElement('div');row.className='sequence-item';
+      const label=document.createElement('span');label.textContent=sequenceLabels[id];
+      const no=document.createElement('div');no.className='seq-no';no.textContent=index+1;
+      const group=document.createElement('div');group.className='move-group';
+      const up=document.createElement('button');up.type='button';up.textContent='↑';up.setAttribute('aria-label','Naikkan '+sequenceLabels[id]);up.disabled=index===0;up.onclick=()=>moveSequence(index,-1);
+      const down=document.createElement('button');down.type='button';down.textContent='↓';down.setAttribute('aria-label','Turunkan '+sequenceLabels[id]);down.disabled=index===sequenceOrder.length-1;down.onclick=()=>moveSequence(index,1);
+      group.append(up,down);row.append(no,label,group);list.append(row);
+    });
+  }
+  window.moveSequence=function(index,delta){const next=index+delta;if(next<0||next>=sequenceOrder.length)return;[sequenceOrder[index],sequenceOrder[next]]=[sequenceOrder[next],sequenceOrder[index]];state.sequence=false;renderSequence();document.getElementById('sequenceFeedback').className='feedback';updateProgress()};
+  window.checkSequence=function(){const ok=sequenceOrder.every((v,i)=>v===sequenceCorrect[i]);const fb=document.getElementById('sequenceFeedback');state.sequence=ok;fb.className='feedback show '+(ok?'good':'try');fb.textContent=ok?'Urutan sudah tepat. Gen diisolasi, digabungkan ke plasmid, dimasukkan ke bakteri, diekspresikan melalui kultur, lalu insulin dipanen dan dimurnikan.':'Urutan belum tepat. Mulailah dengan mengisolasi gen insulin. Setelah gen digabungkan ke plasmid, plasmid masuk ke bakteri, bakteri dikultur, dan produk dimurnikan. Gunakan tombol naik/turun untuk memperbaiki urutan.';updateProgress()};
+  window.resetSequence=function(){sequenceOrder=['masuk','isolasi','kultur','gabung','murnikan'];state.sequence=false;renderSequence();document.getElementById('sequenceFeedback').className='feedback';updateProgress()};
+
+  window.showImpact=function(key,button){
+    document.querySelectorAll('.impact-tab').forEach(b=>b.classList.remove('active'));button.classList.add('active');const d=impactData[key];
+    document.getElementById('impactDetail').innerHTML='<div><h3>Potensi manfaat · '+d.title+'</h3><p>'+d.benefit+'</p></div><div><h3>Hal yang perlu diperhatikan</h3><p>'+d.caution+'</p></div>';
+  };
+  window.answerImpact=function(ans,button){
+    document.querySelectorAll('#impactChoices button').forEach(b=>b.classList.remove('chosen'));button.classList.add('chosen');
+    const fb=document.getElementById('impactFeedback');const ok=ans==='b';state.impact=ok;fb.style.display='block';fb.textContent=ok?'Tepat. Keputusan yang bertanggung jawab memerlukan penilaian keamanan, pemantauan dampak ekologis dan resistensi, serta komunikasi yang terbuka.':'Belum tepat. Hindari keputusan ekstrem tanpa kajian. Evaluasi berbasis bukti dan pemantauan berkelanjutan membantu menimbang manfaat sekaligus risiko.';updateProgress();
+  };
+
+  window.answerQuestion=function(q,ans,button){
+    const data=questionData[q],card=document.querySelector('[data-q="'+q+'"]');
+    card.querySelectorAll('.q-options button').forEach(b=>b.classList.remove('chosen','right','incorrect'));
+    button.classList.add('chosen');const ok=ans===data.correct;button.classList.add(ok?'right':'incorrect');state.practice[q]=ans;
+    const fb=document.getElementById('qfeedback'+q);fb.className='q-feedback show '+(ok?'good':'try');fb.textContent=ok?data.explain:data.wrong;
+    document.getElementById('qstate'+q).textContent=ok?'Tepat ✓':'Perlu ditinjau';
+    if(!ok){const review=document.createElement('div');review.style.marginTop='5px';review.innerHTML='<button class="review-link" onclick="goTo('+reviewTargets[q]+')">Tinjau submateri terkait ↗</button>';fb.append(review)}
+    updateProgress();
+  };
+  function updatePracticeSummary(){const count=Object.keys(state.practice).filter(k=>state.practice[k]===questionData[k].correct).length;const el=document.getElementById('practiceSummaryText');if(el)el.textContent=count+' dari 3 kasus dijawab benar. '+(count===3?'Semua tujuan latihan tercapai.':'Gunakan pembahasan untuk memperbaiki pemahaman.')}
+
+  window.setReflection=function(key,value){state.reflection[key]=value;state.reflectionSubmitted=false;document.getElementById('reflectionDone').classList.remove('show');updateReflectionUI();updateProgress()};
+  function updateReflectionUI(){
+    ['definition','types','impact'].forEach(key=>{
+      const yes=document.getElementById('r'+key+'-yes'),no=document.getElementById('r'+key+'-no');if(!yes||!no)return;
+      yes.classList.toggle('active',state.reflection[key]==='yes');yes.classList.toggle('yes',state.reflection[key]==='yes');
+      no.classList.toggle('active',state.reflection[key]==='no');no.classList.toggle('no',state.reflection[key]==='no');
+    });
+    const recs=[{key:'definition',label:'Definisi Bioteknologi',slide:3,desc:'Pelajari kembali unsur organisme, proses, dan produk.'},{key:'types',label:'Macam-macam Bioteknologi',slide:4,desc:'Bandingkan teknik konvensional dan modern serta urutan prosesnya.'},{key:'impact',label:'Dampak Bioteknologi',slide:5,desc:'Tinjau manfaat, risiko, dan pertimbangan etis penerapan.'}].filter(x=>state.reflection[x.key]==='no');
+    const box=document.getElementById('recommendationList');if(!box)return;
+    if(recs.length===0){const all=Object.values(state.reflection).every(v=>v==='yes');box.innerHTML=all?'<div class="soft-card" style="padding:14px;font-size:10px;color:#176b4b;line-height:1.5;background:#edf8f1;border-color:#c8e8d3">Bagus! Kamu menandai semua submateri sudah dipahami. Pertahankan dengan mencoba menjelaskan konsep kepada teman atau mencari contoh penerapan lain.</div>':'<div class="soft-card" style="padding:14px;font-size:10px;color:#69808a;line-height:1.5">Pilih status pemahaman pada ketiga submateri untuk melihat rekomendasi yang sesuai.</div>';return;}
+    box.innerHTML=recs.map(r=>'<div class="recommendation"><div><strong>'+r.label+'</strong><small>'+r.desc+'</small></div><button onclick="goTo('+r.slide+')">Ulangi materi ↗</button></div>').join('');
+  }
+  window.submitReflection=function(){
+    const vals=Object.values(state.reflection);if(vals.some(v=>v===null)){notify('Pilih status pemahaman untuk ketiga submateri terlebih dahulu.');return;}
+    state.reflectionSubmitted=true;const need=vals.filter(v=>v==='no').length;const done=document.getElementById('reflectionDone');done.className='reflection-done show';done.textContent=need===0?'Refleksi tersimpan. Kamu menilai seluruh submateri sudah dipahami. Lanjutkan dengan memperkaya contoh penerapan bioteknologi.':'Refleksi tersimpan. Ada '+need+' submateri yang direkomendasikan untuk ditinjau ulang. Buka tautan rekomendasi di samping untuk memperdalam pemahaman.';updateProgress();notify('Refleksi pembelajaran berhasil disimpan pada sesi ini.');
+  };
+
+  // Keep the lesson experience within the fixed 16:9 canvas while allowing content panels to scroll.
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.slide!==1&&state.slide!==0)goTo(1)});
+  updateProgress();renderSequence();
+})();
+</script>
+</body>
+</html>
